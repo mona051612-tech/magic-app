@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magic AI App - Anshu Triwedi</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --secondary: #bd00ff;
+            --dark: #0a0a12;
+            --glass: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--dark);
+            color: white;
+            overflow-x: hidden;
+        }
+
+        /* Splash Screen */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #1a1a2e, #000);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease;
+        }
+
+        .splash-content h1 {
+            font-size: 3rem;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: pulse 2s infinite;
+        }
+
+        /* Main UI */
+        .app-container {
+            display: none; /* Hidden until splash ends */
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .developer-corner {
+            font-size: 0.8rem;
+            color: var(--primary);
+            font-weight: bold;
+            text-shadow: 0 0 5px var(--primary);
+        }
+
+        /* Navigation Grid */
+        .magic-nav {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .magic-btn {
+            background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01));
+            border: 1px solid var(--primary);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .magic-btn:hover {
+            background: var(--primary);
+            color: black;
+            transform: translateY(-3px);
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        /* Content Sections */
+        .section {
+            display: none;
+            background: var(--glass);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            animation: fadeIn 0.5s;
+        }
+
+        .active-section {
+            display: block;
+        }
+
+        /* Inputs & textareas */
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--secondary);
+            color: white;
+            border-radius: 5px;
+        }
+
+        /* Output Boxes */
+        .output-box {
+            width: 100%;
+            min-height: 200px;
+            border: 2px dashed var(--secondary);
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            background: black;
+            overflow: hidden;
+        }
+
+        .output-box img, .output-box video {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        /* KBC Specifics */
+        .kbc-container {
+            display: flex;
+            flex-wrap: wrap;
+        }
+        .question-area { flex: 2; padding: 20px; }
+        .ladder-area { flex: 1; background: #000033; padding: 10px; font-size: 0.8rem; }
+        .option-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .kbc-btn { background: #000066; border: 1px solid white; padding: 15px; cursor: pointer; border-radius: 30px; }
+        .kbc-btn:hover { background: #0000aa; }
+        .kbc-correct { background: linear-gradient(to right, green, lime) !important; color: black; animation: flash 0.5s; }
+        .kbc-wrong { background: red !important; }
+        .money-step { padding: 2px; border-bottom: 1px solid gray; }
+        .money-step.active { background: orange; color: black; font-weight: bold; }
+
+        /* Typing Test */
+        .certificate-preview { border: 5px double gold; padding: 20px; background: white; color: black; text-align: center; display: none; }
+
+        /* Task Recording */
+        .task-controls { display: flex; gap: 10px; align-items: center; }
+        .timer-display { font-family: monospace; font-size: 1.5rem; color: red; }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            border-top: 1px solid var(--glass);
+            color: gray;
+        }
+
+        /* Animations */
+        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes flash { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--secondary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+    <!-- SPLASH SCREEN -->
+    <div id="splash-screen">
+        <div class="splash-content">
+            <h1>3D AI Magic World</h1>
+            <p>Welcome to the great New developed app</p>
+            <p>Generated by <strong>Mr Anshu Triwedi</strong></p>
+            <p class="developer-corner">The Great Loyolean</p>
+            <button class="magic-btn" onclick="enterApp()">ENTER MAGIC WORLD</button>
+        </div>
+    </div>
+
+    <!-- APP CONTAINER -->
+    <div class="app-container" id="app">
+        
+        <!-- Header -->
+        <div class="header">
+            <div>
+                <h3>Magic AI App</h3>
+            </div>
+            <div class="developer-corner">Developed by Mr Anshu Triwedi</div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="magic-nav">
+            <button class="magic-btn" onclick="showSection('media-gen')"><i class="fas fa-video"></i> Media Gen</button>
+            <button class="magic-btn" onclick="showSection('birthday')"><i class="fas fa-birthday-cake"></i> Birthday Magic</button>
+            <button class="magic-btn" onclick="showSection('film-stars')"><i class="fas fa-film"></i> Film Stars</button>
+            <button class="magic-btn" onclick="showSection('kbc-quiz')"><i class="fas fa-rupee-sign"></i> KBC Quiz</button>
+            <button class="magic-btn" onclick="showSection('dress-eyes')"><i class="fas fa-tshirt"></i> Dress & Eyes</button>
+            <button class="magic-btn" onclick="showSection('typing-test')"><i class="fas fa-keyboard"></i> Typing Test</button>
+            <button class="magic-btn" onclick="showSection('special-video')"><i class="fas fa-magic"></i> 3D Story</button>
+            <button class="magic-btn" onclick="showSection('task-rec')"><i class="fas fa-record-vinyl"></i> Task Recording</button>
+            <button class="magic-btn" onclick="showSection('edit-share')"><i class="fas fa-share-alt"></i> Share & Edit</button>
+        </div>
+
+        <!-- SECTIONS -->
+
+        <!-- 1. Media Generation -->
+        <div id="media-gen" class="section active-section">
+            <h2>Magic Media Generation</h2>
+            <textarea id="magic-prompt" placeholder="Enter your single prompt here for magical creation..."></textarea>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="magic-btn" onclick="generateMedia('video', 'short')">Short Video</button>
+                <button class="magic-btn" onclick="generateMedia('video', 'long')">Long Video</button>
+                <button class="magic-btn" onclick="generateMedia('image')">Text to Image</button>
+                <button class="magic-btn" onclick="generateMedia('video')">Image to Video</button>
+                <button class="magic-btn" style="background:transparent; border:1px dashed white;" onclick="removeBackground()">Transparent Button</button>
+            </div>
+            <div class="output-box" id="media-output">
+                <p>Output will appear here...</p>
+            </div>
+        </div>
+
+        <!-- 2. Birthday & 3D Background -->
+        <div id="birthday" class="section">
+            <h2>Birthday & Wishes</h2>
+            <select id="bday-lang">
+                <option value="en">English</option>
+                <option value="hi">Hindi</option>
+                <option value="ta">Tamil</option>
+                <option value="bn">Bengali</option>
+                <option value="es">Spanish</option>
+                <option value="bho">Bhojpuri</option>
+            </select>
+            <button class="magic-btn" onclick="playBirthdaySong()">Play Magic Birthday Song</button>
+            <hr>
+            <h3>3D Magic Background (Shayari/Quotes)</h3>
+            <button class="magic-btn" onclick="generateQuote()">Generate 3D Quote</button>
+            <div class="output-box" id="quote-output"></div>
+        </div>
+
+        <!-- 3. Film Stars -->
+        <div id="film-stars" class="section">
+            <h2>Film Stars Dialogues</h2>
+            <p>Select from 60 Actors / 70 Actresses</p>
+            <div style="display:flex; gap:10px;">
+                <select id="actor-select">
+                    <option>Select Actor</option>
+                    <option>Amitabh Bachchan</option><option>Shahrukh Khan</option><option>Salman Khan</option>
+                    <option>Sanjay Dutt</option><option>Rajesh Khanna</option><option>Akshay Kumar</option>
+                    <option>Saif Ali Khan</option><option>Manoj Kumar</option><option>Dharmendra</option>
+                    <!-- Simulated list for 60 -->
+                </select>
+                <select id="actress-select">
+                    <option>Select Actress</option>
+                    <option>Madhuri Dixit</option><option>Tabu</option><option>Karishma Kapoor</option>
+                    <option>Kajol</option><option>Kareena Kapoor</option><option>Aishwarya Rai</option>
+                    <!-- Simulated list for 70 -->
+                </select>
+            </div>
+            <button class="magic-btn" onclick="generateDialogue()">Generate & Speak Dialogue</button>
+            <div class="output-box" id="dialogue-box" style="flex-direction: column; padding:20px; text-align:center;">
+                <h3 id="star-name"></h3>
+                <p id="star-text" style="font-size: 1.2rem; font-style: italic;"></p>
+            </div>
+        </div>
+
+        <!-- 4. KBC Quiz -->
+        <div id="kbc-quiz" class="section">
+            <h2>KBC Magic Quiz</h2>
+            <div class="kbc-container">
+                <div class="question-area">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                        <button class="magic-btn" onclick="useLifeline('5050')">50:50</button>
+                        <button class="magic-btn" onclick="useLifeline('phone')">Phone a Friend</button>
+                        <button class="magic-btn" onclick="useLifeline('expert')">Ask Expert</button>
+                    </div>
+                    <div id="kbc-question-display" style="background: #000044; padding: 20px; border: 2px solid gold; margin-bottom: 20px;">
+                        Click Start to Begin
+                    </div>
+                    <div class="option-grid" id="kbc-options">
+                        <!-- Options generated via JS -->
+                    </div>
+                    <button class="magic-btn" onclick="startKBC()" style="width:100%; margin-top:20px;">Start Game</button>
+                </div>
+                <div class="ladder-area" id="kbc-ladder">
+                    <!-- Ladder generated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Dress & Eyes -->
+        <div id="dress-eyes" class="section">
+            <h2>Dress Changer & Eye Motion</h2>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+                <div>
+                    <h3>Magic Dress</h3>
+                    <select id="dress-category">
+                        <option>Festival</option><option>God</option><option>Party</option><option>Wedding</option>
+                        <option>Casual</option><option>Official</option>
+                    </select>
+                    <input type="file" id="dress-upload">
+                    <button class="magic-btn" onclick="changeDress()">Change Dress (Keep Face)</button>
+                </div>
+                <div>
+                    <h3>Eye Controller (360°)</h3>
+                    <div style="background:rgba(255,255,255,0.1); padding:20px; border-radius:50%; width:100px; height:100px; margin:auto; position:relative;">
+                        <div id="joystick" style="width:30px; height:30px; background:var(--primary); border-radius:50%; position:absolute; top:35px; left:35px; cursor:move;"></div>
+                    </div>
+                    <select id="emotion-select" onchange="updateEmotion()">
+                        <option>Happy</option><option>Crying</option><option>Surprised</option><option>Angry</option>
+                    </select>
+                </div>
+            </div>
+            <div class="output-box" id="dress-output">
+                Dress/Eye result...
+            </div>
+        </div>
+
+        <!-- 6. Typing Test -->
+        <div id="typing-test" class="section">
+            <h2>Professional Typing Test</h2>
+            <div style="display:flex; gap:10px;">
+                <input type="text" placeholder="Name" id="cand-name">
+                <input type="text" placeholder="Father's Name" id="cand-father">
+                <select id="typing-lang"><option>English</option><option>Hindi</option><option>Bengali</option></select>
+                <select id="typing-level"><option>Beginner</option><option>Expert</option></select>
+            </div>
+            <button class="magic-btn" onclick="startTypingTest()">Submit & Start Exam</button>
+            
+            <div id="test-area" style="display:none; margin-top:20px;">
+                <div style="display:flex; justify-content:space-between;">
+                    <span id="typing-timer">60s</span>
+                    <span id="typing-wpm">0 WPM</span>
+                </div>
+                <div id="text-to-type" style="background:#222; padding:10px; margin-bottom:10px;">The quick brown fox jumps over the lazy dog.</div>
+                <textarea id="user-typing" rows="5" placeholder="Start typing here..."></textarea>
+                <button class="magic-btn" onclick="finishTyping()">Send / Finish</button>
+            </div>
+            <canvas id="cert-canvas" width="600" height="400" style="display:none; margin-top:20px; max-width:100%;"></canvas>
+            <button id="dl-cert" class="magic-btn" style="display:none;" onclick="downloadCert()">Download Certificate</button>
+        </div>
+
+        <!-- 7. Special 3D Story (Girl in Egg Car) -->
+        <div id="special-video" class="section">
+            <h2>3D Magic Story Generator</h2>
+            <p>Scenario: Girl in floating egg car, Highway to Playground, "Proud Indian Loyolean".</p>
+            <button class="magic-btn" onclick="playSpecialVideo()">Generate & Play 3D Magic Video</button>
+            <div class="output-box" id="special-output" style="flex-direction: column;">
+                <div id="special-vid-content" style="display:none; text-align:center;">
+                    <i class="fas fa-car-side fa-3x" style="color:yellow;"></i>
+                    <i class="fas fa-female fa-3x" style="color:pink;"></i>
+                    <p id="special-subtitles" style="margin-top:20px; font-weight:bold; color:var(--primary);"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. Task Recording -->
+        <div id="task-rec" class="section">
+            <h2>Task Recording</h2>
+            <div class="task-controls">
+                <button class="magic-btn" onclick="startRecording()">Start Task Recording</button>
+                <button class="magic-btn" style="background:red;" onclick="stopRecording()">Stop Task Recording</button>
+                <div class="timer-display" id="rec-timer">00:00</div>
+            </div>
+            <select id="aspect-ratio">
+                <option value="16:9">16:9</option>
+                <option value="9:16">9:16</option>
+                <option value="1:1">1:1</option>
+            </select>
+            <div class="output-box" id="rec-preview-box">
+                <video id="rec-video" controls style="width:100%; height:100%;"></video>
+            </div>
+            <p style="font-size:0.8rem; color:gray;">File will save as: Ganpati Web solutions typing test.mp4</p>
+        </div>
+
+        <!-- 9. Share & Edit -->
+        <div id="edit-share" class="section">
+            <h2>Share & Settings</h2>
+            <p>Default WhatsApp: 8210422848 | Email: triwedianshu07@gmail.com</p>
+            <input type="text" id="custom-wa" placeholder="Enter WhatsApp Number to share">
+            <button class="magic-btn" onclick="shareWhatsApp()"><i class="fab fa-whatsapp"></i> Share on WhatsApp</button>
+            <button class="magic-btn" onclick="shareEmail()"><i class="fas fa-envelope"></i> Share via Email</button>
+            <hr>
+            <h3>App Customization</h3>
+            <button class="magic-btn">Edit Splash Screen</button>
+            <button class="magic-btn">Edit Buttons</button>
+        </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        <p>Developed by Mr Anshu Triwedi</p>
+        <p>Loyola School Telco | Ganpati Web Solutions</p>
+    </div>
+
+    <script>
+        // --- GLOBAL VARIABLES & SETUP ---
+        let mediaRecorder;
+        let recordedChunks = [];
+        let recTimerInterval;
+        let recSeconds = 0;
+
+        // Splash Screen Logic
+        function enterApp() {
+            // Speak Welcome Message
+            const msg = new SpeechSynthesisUtterance("Welcome to the great New developed app generated by Mr Anshu Triwedi, the great Loyolean");
+            window.speechSynthesis.speak(msg);
+            
+            document.getElementById('splash-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('splash-screen').style.display = 'none';
+                document.getElementById('app').style.display = 'block';
+            }, 1000);
+        }
+
+        // Section Navigation
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active-section'));
+            document.getElementById(id).classList.add('active-section');
+        }
+
+        // --- 1. MEDIA GEN SIMULATION ---
+        function generateMedia(type, subtype) {
+            const output = document.getElementById('media-output');
+            output.innerHTML = '
